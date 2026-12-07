@@ -3,6 +3,13 @@
 Všetky významné zmeny testovacích scenárov sa zapisujú sem. Formát vychádza z
 [Keep a Changelog](https://keepachangelog.com/sk/1.1.0/).
 
+## [Unreleased] – 2026-12-08
+
+### Zmenené
+- Upgrade `tui-grade` z 1.0.1 na **1.1.0** (`"tui-grade": "^1.1.0"` z npm).
+- Po upgrade je výsledok nezmenený: 112 scenárov je platných, referenčné riešenie má 16/20 (jediný červený scenár
+  je `args-no-arguments`), body 28 prác sa nezmenili.
+
 ## [1.0.0] – 2026-12-07
 
 Prvá verzia testov pre semestrálne zadanie 1 (MISSION CONTROL), 112 scenárov.

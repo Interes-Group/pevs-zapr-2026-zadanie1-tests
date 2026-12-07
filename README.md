@@ -22,6 +22,7 @@ Celkovo je **112 scenárov** v 5 automaticky hodnotených skupinách (šiesta sk
 - Node.js 26 alebo novší, `gcc` (zadanie sa prekladá ako `gcc -std=c17 -Wall -Wextra`).
 - Jednorazovo `npm install` (nainštaluje `tui-grade` do `node_modules/`, ten je v `.gitignore`).
 - Nástroj spúšťajte lokálnou verziou: `npx tui-grade …` (alebo `npm run check`).
+- Používa sa `tui-grade` **1.1.0** (`"tui-grade": "^1.1.0"` v `package.json`, balík z npm).
 
 ## Použitie
 

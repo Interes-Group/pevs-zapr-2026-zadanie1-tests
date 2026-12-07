@@ -8,6 +8,6 @@
     "describe": "tui-grade describe ."
   },
   "devDependencies": {
-    "tui-grade": "^1.0.1"
+    "tui-grade": "^1.1.0"
   }
 }

@@ -51,4 +51,3 @@ groups:
   - id: quality
     title: { sk: 'Rozdelenie do funkcií, čitateľnosť a komunikácia chýb', en: 'Functions, readability and error communication' }
     points: 4
-    manual: true
