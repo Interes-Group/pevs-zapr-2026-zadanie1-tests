@@ -1,0 +1,20 @@
+# Group "build": project structure and runnability (compilation itself is done by the builder in assignment.yaml).
+# Compiler warnings are deliberately NOT checked: students were not told to compile warning-free.
+
+# Static check: it needs no step and keeps scoring even when the build fails.
+- id: build-structure
+  title: { sk: 'Štruktúra projektu: aspoň 5 vlastných funkcií vrátane main', en: 'Project structure: at least 5 own functions including main' }
+  group: build
+  weight: 1
+  expect:
+    - function_count: { file: src/main.c, min: 5 }
+
+- id: build-runnable
+  title: { sk: 'Program sa dá spustiť a vypíše výsledok', en: 'The program can be started and prints a result' }
+  group: build
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '1', --food, '1', --oxygen, '2', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: \S

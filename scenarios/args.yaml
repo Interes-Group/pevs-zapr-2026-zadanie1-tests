@@ -1,0 +1,455 @@
+# Group "args": --help, parsing of the named arguments, validation errors.
+#
+# Output wording is free (Slovak or English, with or without diacritics), so text checks are case-insensitive and fold
+# diacritics. An error message may go to stdout or to stderr.
+#
+# Every erroneous call must (1) end with a non-zero exit code, (2) say something, (3) not run the simulation, which is
+# recognised by the missing final percentage (the statistics always contain "NN.NN %").
+
+# ---- --help -----------------------------------------------------------------------------------------------------
+
+- id: args-help
+  title: { sk: 'Nápoveda --help', en: 'Help output (--help)' }
+  group: args
+  weight: 3
+  run:
+    args: [ --help ]
+  expect:
+    - exit_code: 0
+    # The assignment asks for the word "Help" or "Pomoc"; the check is deliberately generous: any letter case, with or
+    # without diacritics, and the usual synonyms (napoveda, usage, pouzitie), on stdout or on stderr.
+    - any_of:
+        - stdout_matches: &help_word { pattern: 'help|pomoc|napoved|usage|pouzitie', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: *help_word
+    - any_of:
+        - stdout_contains: --crew
+        - stderr_contains: --crew
+    - any_of:
+        - stdout_contains: --days
+        - stderr_contains: --days
+    - any_of:
+        - stdout_contains: --food
+        - stderr_contains: --food
+    - any_of:
+        - stdout_contains: --oxygen
+        - stderr_contains: --oxygen
+    - any_of:
+        - stdout_contains: --solar-storm
+        - stderr_contains: --solar-storm
+    - any_of:
+        - stdout_contains: --non-interactive
+        - stderr_contains: --non-interactive
+
+# ---- arguments in any order ------------------------------------------------------------------------------------
+
+- id: args-any-order-reversed
+  title: { sk: 'Argumenty v opačnom poradí', en: 'Arguments in reverse order' }
+  group: args
+  weight: 0.7
+  run:
+    args: [ --non-interactive, --oxygen, '12', --days, '3', --crew, '2', --food, '6' ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: &percent_100 { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: args-any-order-shuffled
+  title: { sk: 'Argumenty v zmiešanom poradí', en: 'Arguments in a shuffled order' }
+  group: args
+  weight: 0.7
+  run:
+    args: [ --days, '3', --non-interactive, --food, '6', --crew, '2', --oxygen, '12' ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+
+- id: args-any-order-storm-first
+  title: { sk: 'Voliteľný argument na začiatku', en: 'Optional argument first' }
+  group: args
+  weight: 0.7
+  run:
+    args: [ --non-interactive, --solar-storm, '2', --oxygen, '40', --food, '20', --days, '3', --crew, '2' ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+
+# ---- required arguments -----------------------------------------------------------------------------------------
+
+- id: args-missing-crew
+  title: { sk: 'Chýba povinný argument --crew', en: 'Required argument --crew is missing' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: &has_message
+        - stderr_matches: \S
+        - stdout_matches: \S
+    - &no_simulation
+      stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: args-missing-days
+  title: { sk: 'Chýba povinný argument --days', en: 'Required argument --days is missing' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-missing-food
+  title: { sk: 'Chýba povinný argument --food', en: 'Required argument --food is missing' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-missing-oxygen
+  title: { sk: 'Chýba povinný argument --oxygen', en: 'Required argument --oxygen is missing' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-no-arguments
+  title: { sk: 'Spustenie bez argumentov je chyba (chýbajú povinné argumenty)', en: 'No arguments at all is an error (required arguments missing)' }
+  group: args
+  weight: 0.5
+  run:
+    args: []
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+
+# ---- argument without a value ------------------------------------------------------------------------------------
+
+- id: args-no-value-crew
+  title: { sk: 'Argument --crew na konci bez hodnoty', en: 'Argument --crew last, without a value' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --days, '3', --food, '6', --oxygen, '12', --crew ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-no-value-days
+  title: { sk: 'Argument --days na konci bez hodnoty', en: 'Argument --days last, without a value' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --food, '6', --oxygen, '12', --days ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-no-value-food
+  title: { sk: 'Argument --food na konci bez hodnoty', en: 'Argument --food last, without a value' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --oxygen, '12', --food ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-no-value-oxygen
+  title: { sk: 'Argument --oxygen na konci bez hodnoty', en: 'Argument --oxygen last, without a value' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-value-is-option
+  title: { sk: 'Hodnotou argumentu je iný argument (--crew --days)', en: 'The value of an argument is another argument (--crew --days)' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+# ---- values that are not whole numbers ------------------------------------------------------------------------
+
+- id: args-notint-crew-${v}
+  title: { sk: 'Hodnota --crew nie je celé číslo: "${v}"', en: 'Value of --crew is not a whole number: "${v}"' }
+  group: args
+  weight: 0.15
+  matrix:
+    v: [ abc, 2x, '1.5', '1e1', '' ]
+  run:
+    args: [ --crew, '${v}', --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-notint-days-${v}
+  title: { sk: 'Hodnota --days nie je celé číslo: "${v}"', en: 'Value of --days is not a whole number: "${v}"' }
+  group: args
+  weight: 0.15
+  matrix:
+    v: [ abc, '3.5' ]
+  run:
+    args: [ --crew, '2', --days, '${v}', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-notint-food-${v}
+  title: { sk: 'Hodnota --food nie je celé číslo: "${v}"', en: 'Value of --food is not a whole number: "${v}"' }
+  group: args
+  weight: 0.15
+  matrix:
+    v: [ abc, '6.5' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '${v}', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-notint-oxygen-${v}
+  title: { sk: 'Hodnota --oxygen nie je celé číslo: "${v}"', en: 'Value of --oxygen is not a whole number: "${v}"' }
+  group: args
+  weight: 0.15
+  matrix:
+    v: [ abc, '12.5' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '${v}', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+# ---- values out of range ----------------------------------------------------------------------------------------
+
+- id: args-range-crew-${v}
+  title: { sk: 'Hodnota --crew mimo rozsahu 1..100: ${v}', en: 'Value of --crew out of range 1..100: ${v}' }
+  group: args
+  weight: 0.25
+  matrix:
+    v: [ '0', '-1', '101' ]
+  run:
+    args: [ --crew, '${v}', --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-range-days-${v}
+  title: { sk: 'Hodnota --days mimo rozsahu 1..365: ${v}', en: 'Value of --days out of range 1..365: ${v}' }
+  group: args
+  weight: 0.25
+  matrix:
+    v: [ '0', '-1', '366' ]
+  run:
+    args: [ --crew, '2', --days, '${v}', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-range-food-${v}
+  title: { sk: 'Hodnota --food mimo rozsahu 0..1000000: ${v}', en: 'Value of --food out of range 0..1000000: ${v}' }
+  group: args
+  weight: 0.25
+  matrix:
+    v: [ '-1', '1000001' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '${v}', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-range-oxygen-${v}
+  title: { sk: 'Hodnota --oxygen mimo rozsahu 0..1000000: ${v}', en: 'Value of --oxygen out of range 0..1000000: ${v}' }
+  group: args
+  weight: 0.25
+  matrix:
+    v: [ '-1', '1000001' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '${v}', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+# ---- the limits themselves are valid ---------------------------------------------------------------------------
+
+# 100 crew x 365 days: food 36500 (1 per person and day), oxygen 73000 (2 per person and day), ends at exactly zero.
+- id: args-bound-crew-days-max
+  title: { sk: 'Najvyššie povolené --crew 100 a --days 365 sú platné', en: 'The highest allowed --crew 100 and --days 365 are valid' }
+  group: args
+  weight: 1
+  run:
+    args: [ --crew, '100', --days, '365', --food, '36500', --oxygen, '73000', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+    - stdout_matches: { pattern: '(?<![\d.])365\s*(?:/|z|of|out of)\s*365(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# 1 crew x 2 days: food 2, oxygen 4 consumed; 999998 and 999996 remain.
+- id: args-bound-supplies-max
+  title: { sk: 'Najvyššie povolené --food a --oxygen 1000000 sú platné', en: 'The highest allowed --food and --oxygen 1000000 are valid' }
+  group: args
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '2', --food, '1000000', --oxygen, '1000000', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+    - stdout_matches: { pattern: '(?:jedl|food)[^\n]*(?<![\d-])999998(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)[^\n]*(?<![\d-])999996(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# Zero supplies are a valid input: the mission simply fails on its first day (it is not an argument error).
+- id: args-bound-zero-supplies
+  title: { sk: 'Nulové zásoby --food 0 a --oxygen 0 sú platný vstup', en: 'Zero supplies --food 0 and --oxygen 0 are valid input' }
+  group: args
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '3', --food, '0', --oxygen, '0', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?<![\d.])0\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: args-bound-minimum
+  title: { sk: 'Najnižšie povolené hodnoty --crew 1 a --days 1 sú platné', en: 'The lowest allowed --crew 1 and --days 1 are valid' }
+  group: args
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '1', --food, '1', --oxygen, '2', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+
+# ---- --solar-storm ----------------------------------------------------------------------------------------------
+
+- id: args-storm-invalid-${v}
+  title: { sk: 'Neplatná hodnota --solar-storm pri 3 dňoch: "${v}"', en: 'Invalid value of --solar-storm with 3 days: "${v}"' }
+  group: args
+  weight: 0.3
+  matrix:
+    v: [ '0', '4', '100', '-1', abc, '1.5' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '${v}', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-storm-valid-${v}
+  title: { sk: 'Platný deň --solar-storm ${v} z 3', en: 'Valid --solar-storm day ${v} of 3' }
+  group: args
+  weight: 0.3
+  matrix:
+    v: [ '1', '3' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '${v}', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: *percent_100
+
+# ---- duplicates --------------------------------------------------------------------------------------------------
+
+- id: args-dup-crew
+  title: { sk: 'Duplicitný argument --crew', en: 'Duplicate argument --crew' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --crew, '2', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-dup-days
+  title: { sk: 'Duplicitný argument --days', en: 'Duplicate argument --days' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --days, '3', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-dup-food
+  title: { sk: 'Duplicitný argument --food', en: 'Duplicate argument --food' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --food, '6', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-dup-oxygen
+  title: { sk: 'Duplicitný argument --oxygen', en: 'Duplicate argument --oxygen' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-dup-storm
+  title: { sk: 'Duplicitný argument --solar-storm', en: 'Duplicate argument --solar-storm' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '2', --solar-storm, '2', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+- id: args-dup-non-interactive
+  title: { sk: 'Duplicitný prepínač --non-interactive', en: 'Duplicate switch --non-interactive' }
+  group: args
+  weight: 0.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --non-interactive, --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation
+
+# ---- unknown arguments -------------------------------------------------------------------------------------------
+
+- id: args-unknown-${v}
+  title: { sk: 'Neznámy argument "${v}"', en: 'Unknown argument "${v}"' }
+  group: args
+  weight: 0.5
+  matrix:
+    v: [ '--turbo', '-x', extra, '--Crew', '--verbose' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', '${v}', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of: *has_message
+    - *no_simulation

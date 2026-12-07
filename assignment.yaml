@@ -1,4 +1,4 @@
-# The grading table of the assignment README: 2 + 3 + 5 + 3 + 3 + 4 = 20 points.
+# The grading table of the assignment in ASSIGNMENT.md: 2 + 3 + 5 + 3 + 3 + 4 = 20 points.
 name: pevs-zapr26-mission
 max_points: 20
 locale: sk
@@ -11,9 +11,12 @@ build:
 binary: bin/mission
 project_root_marker: src/main.c
 
-# Submissions are named surname_name_login_project1(.zip); the login becomes the student id.
 student_id:
-  pattern: '^(?<name>[^_]+)_(?<middlename>[^_]*)_(?<surname>[^_]+)$'
+  pattern: '^(?<name>[^_]+)(?:_(?<middlename>[^_]+))?_(?<surname>[^_]+)$'
+
+# Own plugins of this assignment (see plugins/).
+plugins:
+  - ./plugins/same-output.js
 
 scoring:
   use: proportional

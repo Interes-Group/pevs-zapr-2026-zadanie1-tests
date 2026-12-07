@@ -1,0 +1,300 @@
+# Group "interactive": the question "continue? [y/n]", the answers y/Y/n/N, an invalid answer, the end of input and
+# the --non-interactive switch. Scenarios with stdin use a pipe, the last three run the program in a real terminal.
+#
+# The question is recognised by its "[y/n]" mark (the wording of the question is free). Counting questions:
+# "(?:[y/n][\s\S]*){N}" holds when there are at least N of them, so a positive N and a negated N+1 mean exactly N.
+# The exit code is only asserted for completed missions: the assignment does not specify it after an early stop,
+# at the end of input or for a failure of the mission.
+
+# After each day except the last one the program asks: with 3 days exactly twice.
+- id: int-all-yes
+  title: { sk: 'Odpoveď y po každom dni: otázka presne 2x, misia sa dokončí', en: 'Answering y after each day: exactly 2 questions, the mission completes' }
+  group: interactive
+  weight: 1.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "y\ny\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])98(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])94(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: int-uppercase-yes
+  title: { sk: 'Veľké Y pokračuje v simulácii', en: 'An uppercase Y continues the simulation' }
+  group: interactive
+  weight: 0.7
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "Y\nY\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: int-stop-day1-${a}
+  title: { sk: 'Odpoveď "${a}" po prvom dni ukončí misiu', en: 'The answer "${a}" after day 1 ends the mission' }
+  group: interactive
+  weight: 0.8
+  matrix:
+    a: [ 'n', 'N' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "${a}\n"
+  expect:
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])98(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+      not: true
+
+- id: int-stop-day2
+  title: { sk: 'Odpoveď y a potom n: misia sa ukončí po druhom dni', en: 'Answers y then n: the mission ends after day 2' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '4', --food, '100', --oxygen, '100' ]
+    stdin: "y\nn\n"
+  expect:
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])88(?!\d)', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+      not: true
+
+# An invalid answer does not advance the day: the question is asked again (3 questions in total instead of 2).
+- id: int-invalid-${a}
+  title: { sk: 'Neplatná odpoveď "${a}": otázka sa zopakuje a deň sa nepreskočí', en: 'Invalid answer "${a}": the question is repeated and no day is skipped' }
+  group: interactive
+  weight: 0.8
+  matrix:
+    a: [ x, '2' ]
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "${a}\ny\ny\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){4}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])](?:(?!(?:jedl|food))[\s\S])*?[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])98(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])94(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# A whole word is one invalid answer: a program that reads single characters would see m, a, b, e ... (and "y" in "maybe").
+- id: int-invalid-word
+  title: { sk: 'Neplatná odpoveď je celé slovo "maybe": jedna zopakovaná otázka', en: 'The invalid answer is a whole word "maybe": one repeated question' }
+  group: interactive
+  weight: 0.4
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "maybe\ny\ny\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){4}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])98(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])94(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# An empty line is "another answer" too: the question is repeated. Low weight, the assignment is not explicit about it.
+- id: int-invalid-empty-line
+  title: { sk: 'Prázdny riadok ako odpoveď: otázka sa zopakuje', en: 'An empty line as the answer: the question is repeated' }
+  group: interactive
+  weight: 0.3
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "\ny\ny\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){4}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: int-invalid-then-n
+  title: { sk: 'Neplatná odpoveď a potom n ukončí misiu po prvom dni', en: 'An invalid answer followed by n ends the mission after day 1' }
+  group: interactive
+  weight: 0.8
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "x\nn\n"
+  expect:
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+      not: true
+
+# Closed input at the question: the program ends the simulation safely as "ended early" and prints the statistics.
+- id: int-eof-immediately
+  title: { sk: 'Koniec vstupu pri prvej otázke: bezpečné ukončenie so štatistikou', en: 'End of input at the first question: safe stop with the statistics' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+  expect:
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])33\.33\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+      not: true
+
+- id: int-eof-after-y
+  title: { sk: 'Koniec vstupu po jednej odpovedi y', en: 'End of input after one answer y' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "y\n"
+  expect:
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])66\.67\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])88(?!\d)', ignore_case: true, fold_diacritics: true }
+      not: true
+
+- id: int-non-interactive-no-question
+  title: { sk: '--non-interactive: žiadna otázka ani pri zatvorenom vstupe', en: '--non-interactive: no question, even with a closed input' }
+  group: interactive
+  weight: 1.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: int-non-interactive-ignores-stdin
+  title: { sk: '--non-interactive neberie odpovede zo vstupu (n n n)', en: '--non-interactive does not read answers from the input (n n n)' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --non-interactive ]
+    stdin: "n\nn\nn\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+# A one day interactive mission never asks and is a success even though the input is closed.
+- id: int-last-day-no-question
+  title: { sk: 'Po poslednom dni sa program nepýta (1 deň)', en: 'No question after the last day (1 day)' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '1', --food, '100', --oxygen, '100' ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*1(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: int-last-day-after-y
+  title: { sk: 'Dva dni: presne jedna otázka, po poslednom dni žiadna', en: 'Two days: exactly one question, none after the last day' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '2', --food, '100', --oxygen, '100' ]
+    stdin: "y\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){1}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*2(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+# Food 5: days 1 and 2 are fine, day 3 fails. There is no question after the failed day (2 questions in total).
+- id: int-no-question-after-failure
+  title: { sk: 'Po zlyhaní pre nedostatok zásob sa program už nepýta', en: 'After a failure for lack of supplies the program does not ask again' }
+  group: interactive
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '4', --food, '5', --oxygen, '100' ]
+    stdin: "y\ny\ny\n"
+  expect:
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){2}', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*){3}', ignore_case: true, fold_diacritics: true }
+      not: true
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)|(?:jedl|food|hlad|starv|hunger|\beat)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: int-deterministic
+  title: { sk: 'Deterministický výstup aj pri interaktívnom režime', en: 'Deterministic output in the interactive mode too' }
+  group: interactive
+  weight: 0.7
+  steps:
+    - id: first
+      run:
+        args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --solar-storm ]
+        stdin: "y\ny\n"
+    - id: second
+      run:
+        args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --solar-storm ]
+        stdin: "y\ny\n"
+  expect:
+    - same_output: { runs: [ first, second ] }
+
+# In a real terminal the prompt is shown before the input is typed: a prompt without a newline needs fflush(stdout).
+- id: int-session-continue
+  title: { sk: 'Terminál: výzva je viditeľná pred odpoveďou, y y dokončí misiu', en: 'Terminal: the prompt is visible before the answer, y y completes the mission' }
+  group: interactive
+  weight: 1
+  session:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    steps:
+      - expect_screen: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', timeout: 3 }
+      - send: y
+      - expect_screen: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', timeout: 3 }
+      - send: y
+      - wait_exit: { timeout: 3 }
+  expect:
+    - screen_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - exit_code: 0
+
+- id: int-session-stop
+  title: { sk: 'Terminál: odpoveď n ukončí misiu po prvom dni', en: 'Terminal: the answer n ends the mission after day 1' }
+  group: interactive
+  weight: 1
+  session:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    steps:
+      - expect_screen: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', timeout: 3 }
+      - send: n
+      - wait_exit: { timeout: 3 }
+  expect:
+    - screen_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - screen_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+
+- id: int-session-invalid
+  title: { sk: 'Terminál: neplatná odpoveď x, potom y y dokončí misiu', en: 'Terminal: invalid answer x, then y y completes the mission' }
+  group: interactive
+  weight: 1
+  session:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    steps:
+      - expect_screen: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', timeout: 3 }
+      - send: x
+      - expect_screen: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])][\s\S]*[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]', timeout: 3 }
+      - send: y
+      - send: y
+      - wait_exit: { timeout: 3 }
+  expect:
+    - screen_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - exit_code: 0

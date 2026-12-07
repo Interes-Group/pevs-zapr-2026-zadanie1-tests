@@ -1,0 +1,13 @@
+{
+  "name": "pevs-zapr-2026-zadanie1-tests",
+  "private": true,
+  "type": "module",
+  "description": "tui-grade scenarios for the MISSION CONTROL assignment (PEVS ZAPR 2026, assignment 1)",
+  "scripts": {
+    "check": "tui-grade check .",
+    "describe": "tui-grade describe ."
+  },
+  "devDependencies": {
+    "tui-grade": "^1.0.1"
+  }
+}

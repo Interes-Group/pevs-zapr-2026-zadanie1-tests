@@ -1,0 +1,306 @@
+# Group "simulation": daily consumption, remaining supplies, solar storm, lack of supplies. Everything runs with
+# --non-interactive; the interactive part is in interactive.yaml.
+#
+# The wording of the output is free (Slovak or English, with or without diacritics, any layout), so every check
+# reads numbers next to a keyword instead of a fixed format. All patterns ignore case and fold diacritics.
+#   remaining supplies per day  "(jedl|food) ... N" in the order of the days; the numbers are chosen to be distinct
+#                               (consumption, remaining and initial values never coincide)
+#                               The number may follow on the same line or within the next three lines after a bare
+#                               "Food:" header line.
+#   completed days              "N/M", "N z M", "N of M"
+#   missing resource            a lack word (nedostat, chyb, lack, not enough, out of ...) next to food / oxygen
+#   NEGATIVE                    no negative amount of food or oxygen may ever be printed
+#   STORM_YES                   the daily report says the storm happened (ano, yes ...)
+
+- id: sim-spec-example
+  title: { sk: 'Príklad zo zadania: 2 členovia, 3 dni, jedlo 6, kyslík 12', en: 'Example from the assignment: 2 crew, 3 days, food 6, oxygen 12' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])4(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])2(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])4(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:den|day)[^\d\n]{0,25}1\s*(?:/|z|of)\s*3(?!\d)[\s\S]*?(?:den|day)[^\d\n]{0,25}2\s*(?:/|z|of)\s*3(?!\d)[\s\S]*?(?:den|day)[^\d\n]{0,25}3\s*(?:/|z|of)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+      weight: 1
+
+# Crew 3: food 3 and oxygen 6 per day. Remaining food 37 34 31 28, remaining oxygen 94 88 82 76.
+- id: sim-distinct-numbers
+  title: { sk: 'Denná spotreba a zostatky: 3 členovia, 4 dni, jedlo 40, kyslík 100', en: 'Daily consumption and remaining supplies: 3 crew, 4 days, food 40, oxygen 100' }
+  group: simulation
+  weight: 1.5
+  run:
+    args: [ --crew, '3', --days, '4', --food, '40', --oxygen, '100', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])37(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])34(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])31(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])28(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])94(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])88(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])82(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])76(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])6(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:den|day)[^\d\n]{0,25}1\s*(?:/|z|of)\s*4(?!\d)[\s\S]*?(?:den|day)[^\d\n]{0,25}2\s*(?:/|z|of)\s*4(?!\d)[\s\S]*?(?:den|day)[^\d\n]{0,25}3\s*(?:/|z|of)\s*4(?!\d)[\s\S]*?(?:den|day)[^\d\n]{0,25}4\s*(?:/|z|of)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# The supplies end at exactly zero after the last planned day: that is a success, not a failure.
+- id: sim-single-day
+  title: { sk: 'Jeden deň, zásoby sa minú presne na nulu', en: 'One day, the supplies run out exactly at zero' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '5', --days, '1', --food, '5', --oxygen, '10', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '\buspesn(?!ost)\w*\b(?!\s+dn)|\bsuccess(?!\s*rate)(?!\s*:)|\bcompleted\b(?!\s+days)(?<!days\s+completed)|\bdokonc\w*\b(?!\s*dn)|\bmission\s+complete', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: sim-crew-scaling
+  title: { sk: 'Spotreba závisí od počtu členov: 7 členov, 2 dni', en: 'Consumption scales with the crew: 7 crew, 2 days' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '7', --days, '2', --food, '1000', --oxygen, '1000', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])993(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])986(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])986(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])972(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])7(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# Crew 10: food 10 and oxygen 20 per day. After day 17: 230 and 360, after day 30: 100 and 100.
+- id: sim-long-run
+  title: { sk: 'Dlhá misia: 10 členov, 30 dní', en: 'A long mission: 10 crew, 30 days' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '10', --days, '30', --food, '400', --oxygen, '700', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])230(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])360(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:den|day)[^\d\n]{0,25}30\s*(?:/|z|of)\s*30(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+# Crew 2, 3 days: oxygen 4 per day, 8 on the storm day; food is not affected (18 16 14).
+- id: sim-storm-day-1
+  title: { sk: 'Slnečná búrka v deň 1 z 3: dvojnásobná spotreba kyslíka', en: 'Solar storm on day 1 of 3: double oxygen consumption' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '1', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])32(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])28(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])18(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])16(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:burk|storm)[^\n]*(?:\bano\b|\byes\b|\btrue\b|nastal|occurr|\bactive\b|aktiv)', ignore_case: true, fold_diacritics: true }
+      weight: 0.5
+
+- id: sim-storm-day-2
+  title: { sk: 'Slnečná búrka v deň 2 z 3: dvojnásobná spotreba kyslíka', en: 'Solar storm on day 2 of 3: double oxygen consumption' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '2', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])36(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])28(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])18(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])16(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:burk|storm)[^\n]*(?:\bano\b|\byes\b|\btrue\b|nastal|occurr|\bactive\b|aktiv)', ignore_case: true, fold_diacritics: true }
+      weight: 0.5
+
+- id: sim-storm-day-3
+  title: { sk: 'Slnečná búrka v deň 3 z 3: dvojnásobná spotreba kyslíka', en: 'Solar storm on day 3 of 3: double oxygen consumption' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '3', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])36(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])32(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])18(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])16(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:burk|storm)[^\n]*(?:\bano\b|\byes\b|\btrue\b|nastal|occurr|\bactive\b|aktiv)', ignore_case: true, fold_diacritics: true }
+      weight: 0.5
+
+# Crew 3: oxygen 6 normal, 12 in the storm; 31 -> 25 -> 13.
+- id: sim-storm-crew3
+  title: { sk: 'Búrka sa násobí počtom členov: 3 členovia, búrka v deň 2', en: 'The storm scales with the crew: 3 crew, storm on day 2' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '3', --days, '2', --food, '20', --oxygen, '31', --solar-storm, '2', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])25(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])13(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])17(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])12(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])6(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# 4 + 4 + 8 = 16 oxygen: exactly enough, a storm on the last day must not fail the mission.
+- id: sim-storm-last-exact
+  title: { sk: 'Búrka v poslednom dni, kyslík vyjde presne', en: 'Storm on the last day, the oxygen is exactly enough' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '16', --solar-storm, '3', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])12(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])4(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])2(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+# Oxygen 14 would be enough for 3 normal days (12) but not with a storm on day 3 (4 + 4 + 8 = 16).
+# Day 3 fails and nothing is deducted for it: the oxygen stays 6.
+- id: sim-storm-fail
+  title: { sk: 'Búrka spôsobí nedostatok kyslíka v poslednom dni', en: 'The storm causes an oxygen shortage on the last day' }
+  group: simulation
+  weight: 1.5
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '14', --solar-storm, '3', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])10(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])6(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])18(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])16(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:kysl|oxyg|dusen|suffoc|breath)|(?:kysl|oxyg|dusen|suffoc|breath)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:kysl|oxyg|dusen|suffoc|breath)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true
+
+# A storm without a day on a one day mission can only be on day 1: oxygen 8, nothing remains.
+- id: sim-storm-random-1day
+  title: { sk: 'Náhodná búrka pri jednodňovej misii musí byť v deň 1', en: 'A random storm on a one day mission must be on day 1' }
+  group: simulation
+  weight: 0.7
+  run:
+    args: [ --crew, '2', --days, '1', --food, '2', --oxygen, '8', --solar-storm, --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+# Exactly one day has a storm whichever day is picked: oxygen 5 x 4 + 4 = 24 consumed, 76 remain (without a storm 20 and 80).
+- id: sim-storm-random-multi
+  title: { sk: 'Náhodná búrka nastane v práve jeden deň (5 dní)', en: 'A random storm happens on exactly one day (5 days)' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm, --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])76(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: sim-storm-random-last-arg
+  title: { sk: 'Náhodná búrka: --solar-storm ako posledný argument', en: 'Random storm: --solar-storm as the last argument' }
+  group: simulation
+  weight: 0.7
+  run:
+    args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --non-interactive, --solar-storm ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])76(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: sim-storm-random-first-arg
+  title: { sk: 'Náhodná búrka: --solar-storm ako prvý argument', en: 'Random storm: --solar-storm as the first argument' }
+  group: simulation
+  weight: 0.7
+  run:
+    args: [ --solar-storm, --crew, '2', --days, '5', --food, '10', --oxygen, '100', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])76(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# The output must be deterministic: the same arguments (including a random storm) print the same twice.
+- id: sim-deterministic
+  title: { sk: 'Deterministický výstup: rovnaké argumenty dávajú rovnaký výsledok', en: 'Deterministic output: the same arguments give the same result' }
+  group: simulation
+  weight: 1
+  steps:
+    - id: first
+      run:
+        args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm, --non-interactive ]
+    - id: second
+      run:
+        args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm, --non-interactive ]
+  expect:
+    - same_output: { runs: [ first, second ] }
+
+# Crew 2, food 5: days 1 and 2 are fine (3, 1 left), day 3 needs 2 and fails. Nothing is deducted for it.
+- id: sim-lack-food
+  title: { sk: 'Nedostatok jedla: deň 3 sa nedá dokončiť', en: 'Lack of food: day 3 cannot be completed' }
+  group: simulation
+  weight: 1.5
+  run:
+    args: [ --crew, '2', --days, '4', --food, '5', --oxygen, '100', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])3(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])1(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)|(?:jedl|food|hlad|starv|hunger|\beat)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true
+
+# Crew 3: oxygen 6 per day, 20 -> 14 -> 8 -> 2, day 4 needs 6 and fails.
+- id: sim-lack-oxygen
+  title: { sk: 'Nedostatok kyslíka: deň 4 sa nedá dokončiť', en: 'Lack of oxygen: day 4 cannot be completed' }
+  group: simulation
+  weight: 1.5
+  run:
+    args: [ --crew, '3', --days, '5', --food, '100', --oxygen, '20', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])14(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)[\s\S]*?(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])2(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])97(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])94(?!\d)[\s\S]*?(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])91(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:kysl|oxyg|dusen|suffoc|breath)|(?:kysl|oxyg|dusen|suffoc|breath)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:kysl|oxyg|dusen|suffoc|breath)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*5(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true
+
+- id: sim-lack-both
+  title: { sk: 'Nedostatok jedla aj kyslíka naraz', en: 'Lack of both food and oxygen' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '3', --oxygen, '6', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])1(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])2(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true
+
+# Crew 4 needs 4 food per day: 7 -> 3, then one unit is missing on day 2.
+- id: sim-lack-one-short
+  title: { sk: 'Chýba presne jedna jednotka jedla', en: 'Exactly one unit of food is missing' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '4', --days, '2', --food, '7', --oxygen, '100', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)|(?:jedl|food|hlad|starv|hunger|\beat)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*2(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true
+
+- id: sim-zero-supplies
+  title: { sk: 'Nulové jedlo: misia zlyhá hneď v prvom dni', en: 'Zero food: the mission fails on the very first day' }
+  group: simulation
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '3', --food, '0', --oxygen, '10', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)|(?:jedl|food|hlad|starv|hunger|\beat)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])0\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])10(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:(?:jedl|food)|(?:kysl|oxyg))[^\n]*(?<![\w-])-\d', ignore_case: true, fold_diacritics: true }
+      not: true

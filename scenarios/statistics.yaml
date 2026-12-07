@@ -1,0 +1,165 @@
+# Group "statistics": the final statistics and the resulting state (success / ended early / failure).
+#
+# The percentage is "completed days / planned days x 100" with two decimals. A failed mission counts only the days that
+# were completed in full. The supplies are checked as three numbers on the food / oxygen line (initial, consumed,
+# remaining); the values are chosen to differ from each other. The wording of the state is free, see the patterns.
+
+# Crew 3, 5 days: 15 food and 30 oxygen consumed. Food 100/15/85, oxygen 100/30/70.
+- id: stat-success
+  title: { sk: 'Úspešná misia: stav, dni, percentá a zásoby', en: 'Successful mission: state, days, percentage and supplies' }
+  group: statistics
+  weight: 1.5
+  run:
+    args: [ --crew, '3', --days, '5', --food, '100', --oxygen, '100', --non-interactive ]
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '\buspesn(?!ost)\w*\b(?!\s+dn)|\bsuccess(?!\s*rate)(?!\s*:)|\bcompleted\b(?!\s+days)(?<!days\s+completed)|\bdokonc\w*\b(?!\s*dn)|\bmission\s+complete', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])5\s*(?:/|z|of|out of|from)\s*5(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])15(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])85(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])30(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])70(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# The supplies run out exactly at the end of the last day: still a success.
+- id: stat-exact-zero-is-success
+  title: { sk: 'Zásoby sa minú presne v poslednom dni: stále úspech', en: 'The supplies run out exactly on the last day: still a success' }
+  group: statistics
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12' ]
+    stdin: "y\ny\n"
+  expect:
+    - exit_code: 0
+    - stdout_matches: { pattern: '\buspesn(?!ost)\w*\b(?!\s+dn)|\bsuccess(?!\s*rate)(?!\s*:)|\bcompleted\b(?!\s+days)(?<!days\s+completed)|\bdokonc\w*\b(?!\s*dn)|\bmission\s+complete', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])100\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])6(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])12(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: stat-early-1of3
+  title: { sk: 'Predčasné ukončenie po 1 z 3 dní', en: 'Early stop after 1 of 3 days' }
+  group: statistics
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "n\n"
+  expect:
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])33\.33\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])2(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])98(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# 2/3 = 66.666...: the percentage is rounded to two decimals, 66.67.
+- id: stat-early-2of3
+  title: { sk: 'Predčasné ukončenie po 2 z 3 dní: zaokrúhlenie 66.67 %', en: 'Early stop after 2 of 3 days: rounding to 66.67 %' }
+  group: statistics
+  weight: 1
+  run:
+    args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100' ]
+    stdin: "y\nn\n"
+  expect:
+    - stdout_matches: { pattern: 'predcas|prematur|early|abort|stopp?ed|terminat|ukonc|manual|ended|quit|by\s+(?:the\s+)?crew|posadkou|user|pouzivat', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*3(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])66\.67\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])96(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])92(?!\d)', ignore_case: true, fold_diacritics: true }
+
+- id: stat-early-1of8
+  title: { sk: 'Predčasné ukončenie po 1 z 8 dní: 12.50 %', en: 'Early stop after 1 of 8 days: 12.50 %' }
+  group: statistics
+  weight: 0.7
+  run:
+    args: [ --crew, '2', --days, '8', --food, '100', --oxygen, '100' ]
+    stdin: "n\n"
+  expect:
+    - stdout_matches: { pattern: '(?<![\d.])1\s*(?:/|z|of|out of|from)\s*8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])12\.50\s*%', ignore_case: true, fold_diacritics: true }
+
+- id: stat-early-4of7
+  title: { sk: 'Predčasné ukončenie po 4 zo 7 dní: 57.14 %', en: 'Early stop after 4 of 7 days: 57.14 %' }
+  group: statistics
+  weight: 0.7
+  run:
+    args: [ --crew, '2', --days, '7', --food, '100', --oxygen, '100' ]
+    stdin: "y\ny\ny\nn\n"
+  expect:
+    - stdout_matches: { pattern: '(?<![\d.])4\s*(?:/|z|of|out of|from)\s*7(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])57\.14\s*%', ignore_case: true, fold_diacritics: true }
+
+# Crew 2, food 9: 4 full days use 8, day 5 needs 2 and fails. Food 9/8/1, oxygen 100/16/84, 4/7 = 57.14 %.
+- id: stat-fail-food
+  title: { sk: 'Zlyhanie pre nedostatok jedla: stav, dni, percentá, zásoby', en: 'Failure for lack of food: state, days, percentage, supplies' }
+  group: statistics
+  weight: 1.5
+  run:
+    args: [ --crew, '2', --days, '7', --food, '9', --oxygen, '100', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])4\s*(?:/|z|of|out of|from)\s*7(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])57\.14\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])9(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])8(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])1(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])16(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])84(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# Crew 4: oxygen 8 per day, 30 -> 3 full days (24), day 4 needs 8 and fails. 3/6 = 50.00 %.
+- id: stat-fail-oxygen
+  title: { sk: 'Zlyhanie pre nedostatok kyslíka: stav, dni, percentá, zásoby', en: 'Failure for lack of oxygen: state, days, percentage, supplies' }
+  group: statistics
+  weight: 1.5
+  run:
+    args: [ --crew, '4', --days, '6', --food, '100', --oxygen, '30', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*6(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])50\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])30(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])6(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])12(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])88(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# Crew 5, storm on day 2: oxygen 10 + 20 + 10 = 40, day 4 needs 10 but only 5 remain. 3/4 = 75.00 %.
+- id: stat-fail-storm
+  title: { sk: 'Zlyhanie po búrke: percentá a spotreba kyslíka', en: 'Failure after a storm: percentage and oxygen consumption' }
+  group: statistics
+  weight: 1.5
+  run:
+    args: [ --crew, '5', --days, '4', --food, '100', --oxygen, '45', --solar-storm, '2', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])3\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])75\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])45(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])40(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])5(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])15(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])85(?!\d)', ignore_case: true, fold_diacritics: true }
+
+# Nothing could be done: 0 days, 0.00 %, nothing consumed.
+- id: stat-zero-completed
+  title: { sk: 'Žiadny dokončený deň: 0.00 %', en: 'No completed day: 0.00 %' }
+  group: statistics
+  weight: 1
+  run:
+    args: [ --crew, '1', --days, '4', --food, '0', --oxygen, '10', --non-interactive ]
+  expect:
+    - stdout_matches: { pattern: 'zlyhan|zlyhal|\bfail|nedostat|nebolo\s+dostat|not\s+enough|insufficient|lack|shortage|neuspes|unsuccess|out\s+of|run\s+out|doslo|nedokaz|cannot|unable|nebola\s+dokonc|abort', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])0\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?<![\d.])0\.00\s*%', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])10(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '(?:jedl|food)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])0(?!\d)', ignore_case: true, fold_diacritics: true }
