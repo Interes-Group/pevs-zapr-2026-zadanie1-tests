@@ -478,6 +478,14 @@ TSWLatexianTemp*
 ### Example user template template
 ### Example user template
 
+.opencode
+.openchamber
+TODO.md
+tasks.md
+TASKS.md
+task.md
+TASK.md
+
 # IntelliJ project files
 .idea
 *.iml
