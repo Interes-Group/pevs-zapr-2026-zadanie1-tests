@@ -14,8 +14,25 @@ project_root_marker: src/main.c
 student_id:
   pattern: '^(?<name>[^_]+)(?:_(?<middlename>[^_]+))?_(?<surname>[^_]+)$'
 
-# Own plugins of this assignment (see plugins/).
+# `preset: none` + an explicit list: the order of the reporters matters. The static analysis (plugins/code-analysis.js)
+# has to come after reporter-markdown (it appends a section to report.md) and before reporter-zip (the zip packs the
+# student's directory, including analysis/). The built-ins below are exactly the default preset, in its order.
+preset: none
 plugins:
+  - builder-gcc
+  - builder-cmake
+  - builder-custom
+  - steps-basic
+  - checks-basic
+  - steps-session
+  - checks-source
+  - scoring-proportional
+  - reporter-json
+  - reporter-markdown
+  - ./plugins/code-analysis.js
+  - reporter-zip
+  - reporter-csv
+  # own plugins of this assignment
   - ./plugins/same-output.js
 
 scoring:
@@ -51,3 +68,4 @@ groups:
   - id: quality
     title: { sk: 'Rozdelenie do funkcií, čitateľnosť a komunikácia chýb', en: 'Functions, readability and error communication' }
     points: 4
+    requires_build: false   # the split into functions is a static check; the error scenarios simply fail without a binary

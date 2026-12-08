@@ -1,0 +1,191 @@
+# Group "quality": splitting into functions and communicating errors (4 points, weights = points).
+#   quality-functions       2     at least 5 own functions (definitions with a body, main included)
+#   quality-err-*           1.5   10 x 0.15, the error message says WHAT is wrong (names the argument / value / word)
+#   quality-help-details    0.25  --help states the ranges and how the arguments are used
+#   quality-invalid-answer-warning 0.25  an invalid y/n answer is announced
+#
+# Where an error is written (stdout or stderr) does not matter: the assignment only asks for an understandable message.
+# Static analysis of the source (cppcheck, lizard, gcc -fanalyzer) is attached to the report by plugins/code-analysis.js
+# and does not influence the points.
+
+# The program is split into functions: at least 5 definitions with a body, main included.
+- id: quality-functions
+  title: { sk: 'Program je rozdelený na aspoň 5 vlastných funkcií (vrátane main)', en: 'The program is split into at least 5 own functions (main included)' }
+  group: quality
+  weight: 2
+  expect:
+    - function_count: { file: src/main.c, min: 5 }
+
+# Error messages: the message says what is wrong (names the missing / offending argument or value).
+- id: quality-err-missing-crew
+  title: { sk: 'Chýba --crew: správa pomenúva chýbajúci argument (počet členov posádky)', en: '--crew is missing: the message names the missing argument (the crew size)' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-missing-days
+  title: { sk: 'Chýba --days: správa pomenúva chýbajúci argument (počet dní)', en: '--days is missing: the message names the missing argument (the number of days)' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--days|days|dni|dnov|trvani', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--days|days|dni|dnov|trvani', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-missing-food
+  title: { sk: 'Chýba --food: správa pomenúva chýbajúci argument (zásoby jedla)', en: '--food is missing: the message names the missing argument (the food supply)' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--food|food|jedl', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--food|food|jedl', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-missing-oxygen
+  title: { sk: 'Chýba --oxygen: správa pomenúva chýbajúci argument (zásoby kyslíka)', en: '--oxygen is missing: the message names the missing argument (the oxygen supply)' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--oxygen|oxygen|kysl', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--oxygen|oxygen|kysl', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-no-value
+  title: { sk: '--oxygen bez hodnoty: správa pomenúva argument', en: '--oxygen without a value: the message names the argument' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --non-interactive, --oxygen ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--oxygen|oxygen|kysl', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--oxygen|oxygen|kysl', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-invalid-value
+  title: { sk: '--crew abc: správa uvádza zlú hodnotu alebo argument', en: '--crew abc: the message gives the bad value or the argument' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, abc, --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: 'abc|--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: 'abc|--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-out-of-range
+  title: { sk: '--crew 101: správa uvádza hodnotu, rozsah alebo argument', en: '--crew 101: the message gives the value, the range or the argument' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '101', --days, '3', --food, '6', --oxygen, '12', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '101|(?<![\d.])100(?!\d)|range|rozsah|maxim|--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '101|(?<![\d.])100(?!\d)|range|rozsah|maxim|--crew|crew|posad|clen|astronaut', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-unknown
+  title: { sk: 'Neznámy argument --turbo: správa ho uvádza', en: 'Unknown argument --turbo: the message names it' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --turbo, --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: 'turbo', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: 'turbo', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+# The message has to name the argument AND say that it was repeated (both in the same stream).
+- id: quality-err-duplicate
+  title: { sk: '--crew dvakrát: správa pomenúva argument a hovorí o opakovaní', en: '--crew twice: the message names the argument and says it was repeated' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --food, '6', --oxygen, '12', --crew, '2', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+- id: quality-err-storm-range
+  title: { sk: '--solar-storm 4 pri 3 dňoch: správa spomína búrku alebo hodnotu', en: '--solar-storm 4 with 3 days: the message mentions the storm or the value' }
+  group: quality
+  weight: 0.15
+  run:
+    args: [ --crew, '2', --days, '3', --food, '20', --oxygen, '40', --solar-storm, '4', --non-interactive ]
+  expect:
+    - exit_code: nonzero
+    - any_of:
+        - stdout_matches: { pattern: '--solar-storm|storm|burk|solar|slnec|(?<![\d.])4(?!\d)', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--solar-storm|storm|burk|solar|slnec|(?<![\d.])4(?!\d)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: '\d+\.\d\d\s*%'
+      not: true
+
+# A helpful --help states the allowed ranges and shows how an argument is used (a value or a placeholder follows it).
+- id: quality-help-details
+  title: { sk: 'Nápoveda uvádza rozsahy hodnôt a tvar použitia argumentov', en: 'The help states the value ranges and how the arguments are used' }
+  group: quality
+  weight: 0.25
+  run:
+    args: [ --help ]
+  expect:
+    - any_of:
+        - stdout_matches: { pattern: '(?<![\d.])100(?!\d)', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '(?<![\d.])100(?!\d)', ignore_case: true, fold_diacritics: true }
+    - any_of:
+        - stdout_matches: { pattern: '(?<![\d.])365(?!\d)', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '(?<![\d.])365(?!\d)', ignore_case: true, fold_diacritics: true }
+    - any_of:
+        - stdout_matches: { pattern: '1\s?000\s?000|1e6|10\^6', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '1\s?000\s?000|1e6|10\^6', ignore_case: true, fold_diacritics: true }
+    - any_of:
+        - stdout_matches: { pattern: '--crew(?:\s+|=)[<\[]?\w+', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '--crew(?:\s+|=)[<\[]?\w+', ignore_case: true, fold_diacritics: true }
+
+# An invalid answer to the question is announced: a warning text follows the first question before day 2 is reported.
+- id: quality-invalid-answer-warning
+  title: { sk: 'Neplatná odpoveď má upozornenie', en: 'An invalid answer gets a warning' }
+  group: quality
+  weight: 0.25
+  run:
+    args: [ --crew, '2', --days, '2', --food, '100', --oxygen, '100' ]
+    stdin: "x\ny\n"
+  expect:
+    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])](?:(?!(?:den|day)[^\d\n]{0,25}2\s*(?:/|z|of)\s*2)[\s\S])*?(?:neplatn|invalid|wrong|nespravn|incorrect|not valid|try again|skuste|nerozum|unknown|chybn|zle|bad|nezadal|spravny format|zadaj|zadajte|enter|please|only|iba|len|musis|must)', ignore_case: true, fold_diacritics: true }

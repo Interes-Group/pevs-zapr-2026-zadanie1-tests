@@ -5,10 +5,40 @@ Všetky významné zmeny testovacích scenárov sa zapisujú sem. Formát vychá
 
 ## [Unreleased] – 2026-12-08
 
+### Pridané
+- **Skupina `quality` (4 b) sa hodnotí automaticky**: nový súbor `scenarios/quality.yaml` (13 scenárov, váhy = body):
+  - `quality-functions` (2 b): aspoň 5 vlastných funkcií (definícií s telom, vrátane `main`),
+  - `quality-err-*` (10 × 0.15 b): chybová správa pomenúva, čo je zle – chýbajúci argument (`--crew`, `--days`,
+    `--food`, `--oxygen`), argument bez hodnoty, zlú hodnotu (`abc`), hodnotu mimo rozsahu (`101`), neznámy argument,
+    duplicitný argument (a hovorí o opakovaní), neplatný deň `--solar-storm`; stdout aj stderr sa akceptuje,
+  - `quality-help-details` (0.25 b): nápoveda uvádza rozsahy a tvar použitia argumentov,
+  - `quality-invalid-answer-warning` (0.25 b): po neplatnej odpovedi `y/n` sa vypíše upozornenie.
+- **Statická analýza v reporte** (plugin `plugins/code-analysis.js`, informatívna, body neovplyvňuje):
+  - `gcc -fanalyzer` (vždy) a voliteľne `cppcheck` a `lizard` (ak sú na `PATH`; chýbajúci nástroj sa uvedie
+    v reporte ako „nenainštalovaný“),
+  - sekcia **Statická analýza** na konci `report.md` (verzie nástrojov, počty nálezov, prvých 25 nálezov, tabuľka
+    funkcií s NLOC/CCN/parametrami) a súbory `analysis/gcc.txt`, `cppcheck.txt`, `lizard.csv`, `summary.json`,
+    ktoré sa zbalia aj do `<student>-results.zip`,
+  - beží aj pri nepodarenom preklade, text od študenta sa vkladá len do blokov kódu s bezpečným plotom.
+- `README.md`: sekcie o skupine `quality`, analýze kódu a prečo nie SonarQube.
+
 ### Zmenené
 - Upgrade `tui-grade` z 1.0.1 na **1.1.0** (`"tui-grade": "^1.1.0"` z npm).
-- Po upgrade je výsledok nezmenený: 112 scenárov je platných, referenčné riešenie má 16/20 (jediný červený scenár
-  je `args-no-arguments`), body 28 prác sa nezmenili.
+- `assignment.yaml`:
+  - skupina `quality` už nie je manuálna a má `requires_build: false`,
+  - `preset: none` a explicitný zoznam vstavaných pluginov v poradí predvoleného presetu; `code-analysis` je zaradený
+    za `reporter-markdown` a pred `reporter-zip`, aby bola analýza v reporte aj v ZIP-e (nový vstavaný plugin
+    budúcej verzie `tui-grade` treba do zoznamu doplniť ručne).
+- Scenár `build-structure` už nekontroluje počet funkcií, ale že `src/main.c` existuje a obsahuje kód. Počet funkcií
+  sa boduje iba v `quality-functions`, aby sa nepenalizoval dvakrát.
+- `--help` v `args-help` už nevyžaduje presné slovo „Help“/„Pomoc“, prijíma aj iné veľkosti písmen a synonymá
+  (`napoveda`, `usage`, `pouzitie`).
+
+### Overenie
+- 125 scenárov je platných. Referenčné riešenie: 20/20 (presne 19.97), skupina `quality` 4/4; jediný červený scenár je
+  `args-no-arguments`.
+- Pluginy otestované s reálnym `cppcheck` 2.22.0 a `lizard` 1.26.1 nad 28 prácami, bez nástrojov na `PATH` (body
+  nezmenené) a so zdrojmi s backtickami, `|`, HTML, riadiacimi znakmi, veľmi dlhými riadkami a syntaktickými chybami.
 
 ## [1.0.0] – 2026-12-07
 

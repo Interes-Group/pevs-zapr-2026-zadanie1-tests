@@ -2,12 +2,13 @@
 # Compiler warnings are deliberately NOT checked: students were not told to compile warning-free.
 
 # Static check: it needs no step and keeps scoring even when the build fails.
+# The split into functions is rated in the group "quality" (quality-functions), not here, so it is not penalised twice.
 - id: build-structure
-  title: { sk: 'Štruktúra projektu: aspoň 5 vlastných funkcií vrátane main', en: 'Project structure: at least 5 own functions including main' }
+  title: { sk: 'Štruktúra projektu: src/main.c existuje a obsahuje kód', en: 'Project structure: src/main.c exists and contains code' }
   group: build
   weight: 1
   expect:
-    - function_count: { file: src/main.c, min: 5 }
+    - file_line_count: { file: src/main.c, min: 1 }
 
 - id: build-runnable
   title: { sk: 'Program sa dá spustiť a vypíše výsledok', en: 'The program can be started and prints a result' }
