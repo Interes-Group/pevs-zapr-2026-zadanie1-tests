@@ -190,4 +190,4 @@
     args: [ --crew, '2', --days, '2', --food, '100', --oxygen, '100' ]
     stdin: "x\ny\n"
   expect:
-    - stdout_matches: { pattern: '[\[(]\s*[yY]\s*/\s*[nN]\s*[\])](?:(?!(?:den|day)[^\d\n]{0,25}2\s*(?:/|z|of)\s*2)[\s\S])*?(?:neplatn|invalid|wrong|nespravn|incorrect|not valid|try again|skuste|nerozum|unknown|chybn|zle|bad|nezadal|spravny format|zadaj|zadajte|enter|please|only|iba|len|musis|must)', ignore_case: true, fold_diacritics: true }
+    - stdout_matches: { pattern: '\b[yY]\s*/\s*[nN]\b(?:(?!(?:den|day)[^\d\n]{0,25}2\s*(?:/|z|of)\s*2)[\s\S])*?(?:neplatn|invalid|wrong|nespravn|incorrect|not valid|try again|skuste|nerozum|unknown|chybn|zle|bad|nezadal|spravny format|zadaj|zadajte|enter|please|only|iba|len|musis|must)', ignore_case: true, fold_diacritics: true }

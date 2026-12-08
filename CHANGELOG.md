@@ -23,6 +23,10 @@ Všetky významné zmeny testovacích scenárov sa zapisujú sem. Formát vychá
 - `README.md`: sekcie o skupine `quality`, analýze kódu a prečo nie SonarQube.
 
 ### Zmenené
+- Výzva `y/n` v interaktívnych scenároch sa rozpozná aj **bez zátvoriek** (`y/n`, `Y/N`, `y / n`, popri `[y/n]`, `(y/n)`,
+  `[Y/N]`, `[y/N]`): regex `[\[(]\s*[yY]\s*/\s*[nN]\s*[\])]` je nahradený regexom `\b[yY]\s*/\s*[nN]\b` (30 výskytov
+  v `interactive.yaml` a `quality.yaml`). Práce, ktoré vypisujú `y/n` bez zátvoriek (lev_turov, jakub_surovec), sa už
+  neposudzujú ako práce bez otázky. Referenčné riešenie ostáva 20/20.
 - Upgrade `tui-grade` z 1.0.1 na **1.1.0** (`"tui-grade": "^1.1.0"` z npm).
 - `assignment.yaml`:
   - skupina `quality` už nie je manuálna a má `requires_build: false`,

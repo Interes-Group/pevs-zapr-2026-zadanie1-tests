@@ -67,7 +67,7 @@ kontrol (každá kontrola má váhu 1). Súčet sa zaokrúhľuje nahor (`roundin
 | `build`       |    2 | `build.yaml`       |        2 | `src/main.c` existuje a obsahuje kód, program sa dá spustiť                                              |
 | `args`        |    3 | `args.yaml`        |       58 | `--help`, ľubovoľné poradie, chýbajúce / neplatné / duplicitné / neznáme argumenty, hranice rozsahov     |
 | `simulation`  |    5 | `simulation.yaml`  |       21 | denná spotreba, zostatky po dňoch, slnečná búrka (zadaná aj náhodná), nedostatok jedla/kyslíka           |
-| `interactive` |    3 | `interactive.yaml` |       21 | otázka `[y/n]`, `y/Y/n/N`, neplatná odpoveď, koniec vstupu, `--non-interactive`, terminálová relácia     |
+| `interactive` |    3 | `interactive.yaml` |       21 | otázka `y/n`, `y/Y/n/N`, neplatná odpoveď, koniec vstupu, `--non-interactive`, terminálová relácia     |
 | `statistics`  |    3 | `statistics.yaml`  |       10 | výsledný stav, dokončené dni, percentá na 2 desatinné miesta, počiatočné/spotrebované/zostávajúce zásoby |
 | `quality`     |    4 | `quality.yaml`     |       13 | aspoň 5 funkcií, zrozumiteľné chybové správy, nápoveda s rozsahmi, upozornenie pri neplatnej odpovedi    |
 
@@ -103,8 +103,9 @@ zodpovedať ukážke“). Scenáre preto **nelepia na formát**, ale na hodnoty:
 - Stav misie (úspech / predčasne / zlyhanie) sa rozpozná podľa viacerých slovných variantov (`uspesn`, `success`,
   `predcas`, `stopped by crew`, `zlyhan`, `not enough`, `out of`, …); frázy „Dokončené dni“
   a „Success rate“ sa za stav **nepočítajú**.
-- Otázka sa rozpozná podľa značky `[y/n]` (aj `(y/n)`, `[Y/N]`); jej text je voľný. **Počet otázok** sa overuje
-  regexom `(?:[y/n][\s\S]*){N}` – kladne pre N a negovane pre N+1 (= presne N).
+- Otázka sa rozpozná podľa značky `y/n`; zátvorky sú voliteľné a veľkosť písmen nezáleží (`[y/n]`, `(y/n)`, `[Y/N]`,
+  `[y/N]`, `y/n`, `y / n`), `yes/no` sa neuznáva. Text otázky je voľný. **Počet otázok** sa overuje regexom
+  `(?:\b[yY]\s*/\s*[nN]\b[\s\S]*){N}` – kladne pre N a negovane pre N+1 (= presne N).
 - Chybné volanie musí skončiť **nenulovým kódom**, niečo vypísať (stdout alebo stderr) a **nespustiť simuláciu** –
   to sa pozná podľa chýbajúceho záverečného percenta `NN.NN %`.
 - `--help` stačí, ak obsahuje `help`, `pomoc`, `nápoveda`, `usage` alebo `použitie` (akékoľvek písmená, aj
