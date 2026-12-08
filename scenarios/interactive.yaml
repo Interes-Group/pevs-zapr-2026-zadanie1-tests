@@ -235,6 +235,7 @@
     - stdout_matches: { pattern: '(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)|(?:jedl|food|hlad|starv|hunger|\beat)[^\n]*(?:dostat|chyb|lack|miss|not\s+enough|insufficient|out\s+of|run\s+out|doslo|cannot|can.t|unable|nedokaz|treba|need|short|zlyh|fail)|(?:reason|dovod|duvod|priciny?|cause)[^\n]*(?:jedl|food|hlad|starv|hunger|\beat)', ignore_case: true, fold_diacritics: true }
     - stdout_matches: { pattern: '(?<![\d.])2\s*(?:/|z|of|out of|from)\s*4(?!\d)', ignore_case: true, fold_diacritics: true }
 
+# The pause: see sim-deterministic (a time-seeded program prints the same twice within one second).
 - id: int-deterministic
   title: { sk: 'Deterministický výstup aj pri interaktívnom režime', en: 'Deterministic output in the interactive mode too' }
   group: interactive
@@ -244,6 +245,7 @@
       run:
         args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --solar-storm ]
         stdin: "y\ny\n"
+    - pause: { seconds: 1.1 }
     - id: second
       run:
         args: [ --crew, '2', --days, '3', --food, '100', --oxygen, '100', --solar-storm ]

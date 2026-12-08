@@ -14,7 +14,7 @@ statická analýza zdrojového kódu (gcc, cppcheck, lizard), ktorá body neovpl
 |--------------------------|------------------------------------------------------------------------------------------------------------------------|
 | `assignment.yaml`        | Konfigurácia: preklad (`gcc -std=c17 -Wall -Wextra`), `student_id`, skupiny a body (spolu 20), limity, zoznam pluginov |
 | `scenarios/*.yaml`       | Scenáre, jeden súbor na skupinu bodov                                                                                  |
-| `plugins/same-output.js` | Vlastný plugin: check `same_output` (rovnaký výstup dvoch spustení)                                                    |
+| `plugins/same-output.js` | Vlastný plugin: check `same_output` (rovnaký výstup dvoch spustení) a krok `pause`                                      |
 | `plugins/code-analysis.js` | Vlastný plugin: statická analýza (gcc -fanalyzer, cppcheck, lizard) pripojená k reportu                              |
 | `package.json`           | Závislosť `tui-grade` (potrebuje ju plugin)                                                                            |
 | `fixtures/`, `template/` | Prázdne – scenáre nepotrebujú žiadne vstupné súbory ani šablónu                                                        |
@@ -135,8 +135,8 @@ Výstup:
 - na koniec `report.md` pribudne sekcia **Statická analýza**: tabuľka nástrojov (verzia, stav, výsledok), počty
   nálezov podľa kategórie, prvých 25 nálezov a pri `lizard` tabuľka funkcií s upozornením na funkcie s CCN > 15 alebo
   viac než 60 riadkami;
-- v priečinku `analysis/` sú úplné výstupy `gcc.txt`, `cppcheck.txt`, `lizard.csv` a strojovo čitateľné `summary.json`.
-  Priečinok balí aj `<student>-results.zip`, ktorý dostane študent.
+- v priečinku `analysis/` sú úplné výstupy `gcc.txt`, `cppcheck.txt`, `lizard.csv`, strojovo čitateľné `summary.json`
+  a kópia sekcie `section.md`. Priečinok balí aj `<student>-results.zip`, ktorý dostane študent.
 
 Technicky ide o plugin `plugins/code-analysis.js`: hook `onBuild` spustí nástroje, kým je práca ešte na disku, a
 reportér `code-analysis` zapíše sekciu a súbory. Texty od študenta (názvy funkcií, správy kompilátora) sa v reporte
@@ -148,18 +148,30 @@ znakov a riadiace znaky odstránené. Časový limit každého nástroja je 20 s
 vymenúva sám, presne v poradí predvoleného presetu. Ak niektorá budúca verzia `tui-grade` pridá nový vstavaný plugin,
 treba ho do zoznamu doplniť ručne (`npx tui-grade describe .` ukáže všetko, čo je dostupné).
 
+**`tui-grade rescore` a analýza.** `rescore` prepíše `report.md` a ZIP bez spustenia vlastných reportérov, takže zo
+`report.md` sekcia zmizne (v ZIP-e ostáva `analysis/` aj kópia sekcie `analysis/section.md`). Po `rescore` ju vrátite
+príkazom (bezpečne sa dá spustiť aj opakovane; ZIP sa pritom nemení, obsahuje `analysis/section.md`):
+
+```bash
+for d in /cesta/na/vysledky/*/; do
+  [ -f "$d/analysis/section.md" ] && ! grep -q 'code-analysis -->' "$d/report.md" && cat "$d/analysis/section.md" >> "$d/report.md"
+done
+```
+
 Prečo nie SonarQube: Community Build C a C++ neanalyzuje (ofic. až platený Developer Edition; komunitný `sonar-cxx`
 len importuje reporty z cppcheck), potrebuje server, databázu, token a projekt pre každého študenta a jeho výsledok sa
 nedá vložiť do reportu `tui-grade`. `cppcheck` a `lizard` dávajú to isté lokálne a offline.
 
 ## Plugin `same_output`
 
-`plugins/same-output.js` pridáva check, ktorý vstavané kontroly nevedia (čítajú vždy jedno spustenie):
+`plugins/same-output.js` pridáva check `same_output`, ktorý vstavané kontroly nevedia (čítajú vždy jedno spustenie),
+a krok `pause`:
 
 ```yaml
 steps:
   - id: first
     run: { args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm ] }
+  - pause: { seconds: 1.1 }
   - id: second
     run: { args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm ] }
 expect:
@@ -168,6 +180,11 @@ expect:
 
 Prejde, ak majú všetky uvedené spustenia rovnaký stdout, stderr aj exit kód (CRLF sa normalizuje). Pri rozdiele
 uvedie prvý rozdielny riadok. Zoznam všetkých checkov vrátane tohto vypíše `npx tui-grade describe .`.
+
+**Prečo `pause`:** program so `srand(time(NULL))` mení náhodné čísla len raz za sekundu. Dve spustenia hneď za sebou
+by vypísali to isté a nedeterministický program by prešiel. Medzi spusteniami preto treba počkať viac než sekundu
+(`pause: { seconds: 1.1 }`, najviac 10 s). Bez pauzy by `sim-deterministic` a `int-deterministic` prešli aj práce so
+`srand(time(NULL))`.
 
 ## Rozhodnutia a interpretácie zadania
 

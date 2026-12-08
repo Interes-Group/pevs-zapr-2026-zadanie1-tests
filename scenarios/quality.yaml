@@ -130,6 +130,8 @@
       not: true
 
 # The message has to name the argument AND say that it was repeated (both in the same stream).
+# The patterns start with "^": without it both lookaheads would be tried at every character, which takes minutes on a
+# large output (the time grows with the square of the size).
 - id: quality-err-duplicate
   title: { sk: '--crew dvakrát: správa pomenúva argument a hovorí o opakovaní', en: '--crew twice: the message names the argument and says it was repeated' }
   group: quality
@@ -139,8 +141,8 @@
   expect:
     - exit_code: nonzero
     - any_of:
-        - stdout_matches: { pattern: '(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
-        - stderr_matches: { pattern: '(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
+        - stdout_matches: { pattern: '^(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
+        - stderr_matches: { pattern: '^(?=[\s\S]*(?:--crew|crew|posad|clen|astronaut))(?=[\s\S]*(?:viackrat|duplic|twice|more than once|repeat|already|multiple|opakova|dvakrat|zopakova|viac krat|zadany|given|specified|\buz\b|opat))', ignore_case: true, fold_diacritics: true }
     - stdout_matches: '\d+\.\d\d\s*%'
       not: true
 

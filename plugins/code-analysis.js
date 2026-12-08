@@ -320,9 +320,12 @@ function findingLines(tool, t, shown) {
   return out;
 }
 
+/** Invisible marker of the section; lets the restore command in the README skip reports that already have it. */
+const SECTION_MARK = '<!-- code-analysis -->';
+
 export function renderSection(tools, locale, shown) {
   const t = textFor(locale);
-  const lines = ['', `## ${t.title}`, '', t.note, ''];
+  const lines = ['', SECTION_MARK, `## ${t.title}`, '', t.note, ''];
   const real = tools.filter((x) => x.name !== 'source');
   if (real.length === 0) {
     lines.push(`_${t.nosource}_`, '');
@@ -380,18 +383,22 @@ export default definePlugin(
         const id = result.student.id;
         const tools = results.get(id);
         results.delete(id);
-        if (tools === undefined) return;
         const dir = join(ctx.outDir, id);
         const analysisDir = join(dir, 'analysis');
+        const reportPath = join(dir, 'report.md');
+        if (tools === undefined) return;
         await mkdir(analysisDir, { recursive: true });
         for (const tool of tools) {
           if (!['unavailable', 'nosource'].includes(tool.status) && tool.rawFile !== '') await writeFile(join(analysisDir, tool.rawFile), clean(tool.raw));
         }
         await writeFile(join(analysisDir, 'summary.json'), `${JSON.stringify(summary(tools), null, 2)}\n`);
-        const reportPath = join(dir, 'report.md');
+        const section = renderSection(tools, ctx.locale, cfg.findings);
+        // `tui-grade rescore` rewrites report.md and the zip WITHOUT running custom reporters, so the section would be
+        // lost from report.md. This copy stays in analysis/ (and in the zip) and can be appended again (see README).
+        await writeFile(join(analysisDir, 'section.md'), section);
         if (await exists(reportPath)) {
           const report = await readFile(reportPath, 'utf8');
-          await writeFile(reportPath, report.replace(/\n*$/, '\n') + renderSection(tools, ctx.locale, cfg.findings));
+          await writeFile(reportPath, report.replace(/\n*$/, '\n') + section);
         }
       },
     });

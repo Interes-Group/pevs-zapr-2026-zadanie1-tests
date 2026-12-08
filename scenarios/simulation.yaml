@@ -216,6 +216,8 @@
     - stdout_matches: { pattern: '(?:kysl|oxyg)(?:[^\n]*|\w*[ \t:]*\n(?:[^\n]*\n){0,2}[^\n]*)(?<![\d-])24(?!\d)', ignore_case: true, fold_diacritics: true }
 
 # The output must be deterministic: the same arguments (including a random storm) print the same twice.
+# The pause is needed: a program seeded with srand(time(NULL)) prints the same twice when both runs start in the same
+# second, so without it such a program would pass.
 - id: sim-deterministic
   title: { sk: 'Deterministický výstup: rovnaké argumenty dávajú rovnaký výsledok', en: 'Deterministic output: the same arguments give the same result' }
   group: simulation
@@ -224,6 +226,7 @@
     - id: first
       run:
         args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm, --non-interactive ]
+    - pause: { seconds: 1.1 }
     - id: second
       run:
         args: [ --crew, '2', --days, '5', --food, '10', --oxygen, '100', --solar-storm, --non-interactive ]

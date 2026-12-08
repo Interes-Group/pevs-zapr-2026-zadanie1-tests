@@ -34,6 +34,18 @@ Všetky významné zmeny testovacích scenárov sa zapisujú sem. Formát vychá
 - `--help` v `args-help` už nevyžaduje presné slovo „Help“/„Pomoc“, prijíma aj iné veľkosti písmen a synonymá
   (`napoveda`, `usage`, `pouzitie`).
 
+### Opravené (z auditu, TODO.md body 1–3)
+- `quality-err-duplicate`: regexy dostali na začiatok `^`. Bez neho sa obe predbežné kontroly skúšali na každom
+  znaku a čas rástol so štvorcom veľkosti výstupu (400 KB ≈ 63 s, 1 MiB ≈ 7 minút), takže jedna práca s veľkým
+  výstupom by zablokovala celé hodnotenie. Teraz 1 MiB trvá 1 ms; výsledky všetkých prác sú rovnaké.
+- `sim-deterministic` a `int-deterministic` už nepustia nedeterministický program: medzi dve spustenia pribudol krok
+  `pause: { seconds: 1.1 }` (nový krok v `plugins/same-output.js`). Programy so `srand(time(NULL))` vypísali dvakrát
+  hneď za sebou to isté a test prešiel. Po oprave zlyhali navyše alex_schulcz, darien_dalog, monika_balazova,
+  peter_balaz, peter_krutil a timotej_simunic; zaokrúhlené body sa nezmenili.
+- Analýza po `tui-grade rescore`: `rescore` nespúšťa vlastné reportéry, preto sa sekcia z `report.md` stratí a v plugine
+  sa to opraviť nedá. Plugin teraz ukladá kópiu sekcie do `analysis/section.md` (ostáva aj v ZIP-e) a README obsahuje
+  príkaz, ktorý ju do `report.md` vráti.
+
 ### Overenie
 - 125 scenárov je platných. Referenčné riešenie: 20/20 (presne 19.97), skupina `quality` 4/4; jediný červený scenár je
   `args-no-arguments`.
